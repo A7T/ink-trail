@@ -1,0 +1,15 @@
+/build*/
+/sdkconfig
+/sdkconfig.old
+/sdkconfig.*
+!/sdkconfig.defaults
+/managed_components/
+
+!/sdkconfig.defaults.*
+/dist/
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store
+/playwright-report/
+/test-results/

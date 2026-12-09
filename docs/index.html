@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ede9df">
+  <meta name="description" content="墨径：在浏览器里启动真实 ESP32-S3 固件，看一位像素侠客自动赶路、迎敌、出刀。">
+  <title>墨径 · Ink Trail</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-state="loading">
+  <header class="masthead">
+    <a class="wordmark" href="./" aria-label="墨径首页">墨径 <span>INK TRAIL</span></a>
+    <div class="edition"><span class="red-rule" aria-hidden="true"></span> ESP32-S3 · 0.1</div>
+  </header>
+
+  <main>
+    <section class="play" aria-labelledby="game-title">
+      <div class="heading">
+        <p class="eyebrow">纯 AI 生成 · 无添加人工</p>
+        <h1 id="game-title">剑未配妥，<br>出门便是江湖。</h1>
+      </div>
+
+      <div class="machine">
+        <div class="screen-meta">
+          <span>ST7789 / 240 × 135</span>
+          <span id="status" role="status" aria-live="polite">等待开机</span>
+        </div>
+        <div class="screen-bezel">
+          <canvas id="screen" width="240" height="135" role="img" aria-label="墨径固件的实时画面" data-frames="0"></canvas>
+          <div class="boot-screen" id="boot-screen">
+            <div class="boot-copy">
+              <span class="boot-mark" aria-hidden="true">墨</span>
+              <p id="boot-message">正在唤醒虚拟芯片</p>
+              <div class="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+              <small id="boot-detail">首次加载约需下载 7 MB</small>
+            </div>
+          </div>
+          <noscript><div class="no-script">需要启用 JavaScript 才能启动固件。</div></noscript>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="游戏控制">
+        <button class="key" id="key-left" data-pin="48" type="button" aria-label="按住向左" disabled>
+          <span class="arrow" aria-hidden="true">←</span><span>左</span>
+        </button>
+        <button class="restart" id="restart" type="button" disabled>
+          <span aria-hidden="true">↻</span> 重新开局
+        </button>
+        <button class="key" id="key-right" data-pin="47" type="button" aria-label="按住向右" disabled>
+          <span>右</span><span class="arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+      <p class="hint">也可以按住键盘 <kbd>←</kbd> <kbd>→</kbd>。松手片刻，行客会继续自己的路。</p>
+    </section>
+
+    <aside class="story">
+      <div class="seal" aria-hidden="true">零<br>壹</div>
+      <p class="lead">一块拇指大的小屏幕，<br>凭什么占据人 30 秒的注意力？</p>
+      <p>我不知道。所以让 AI 做了个简单的像素横版游戏：侠客砍翻路上的所有敌人，就这样。</p>
+      <p>雨渡、竹径、荒寺、雪路。有人等在前面，也有人从身后赶来。没有商店，没有存档，也不会变强。</p>
+
+      <dl class="facts">
+        <div><dt>画面</dt><dd>原生 RGB565 像素</dd></div>
+        <div><dt>输入</dt><dd>GPIO 47 / 48 ，低有效</dd></div>
+        <div><dt>运行</dt><dd><span id="pace">本地 WebAssembly</span></dd></div>
+      </dl>
+
+      <details class="technical">
+        <summary>网页里跑的是什么？</summary>
+        <p>不是录像，也不是 JavaScript 重写的游戏。页面从 mask ROM 和 bootloader 开始，启动本仓库的 LCD 固件；ST7789 的像素直接送到上面的画布。</p>
+        <p>模拟在标签页内完成，无需真实硬件。</p>
+      </details>
+
+      <details class="technical">
+        <summary>固件启动日志</summary>
+        <pre id="log" aria-label="固件串口日志">尚未启动。</pre>
+      </details>
+    </aside>
+  </main>
+
+  <footer>
+    <span>墨径 / INK TRAIL</span>
+    <a href="https://github.com/A7T/ink-trail">GitHub 项目</a>
+  </footer>
+</body>
+</html>

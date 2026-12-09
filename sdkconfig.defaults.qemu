@@ -1,0 +1,2 @@
+# Console diagnostic image: do not initialize hardware absent from this QEMU model.
+# CONFIG_SPIRAM is not set

@@ -1,0 +1,124 @@
+diff --git a/esp32s3/src/board/ink_trail.rs b/esp32s3/src/board/ink_trail.rs
+new file mode 100644
+index 0000000..8ba2cc3
+--- /dev/null
++++ b/esp32s3/src/board/ink_trail.rs
+@@ -0,0 +1,90 @@
++//! cjia's ESP32-S3FH4R2 "physical key" board, used by Ink Trail.
++//! ST7789 240×135 landscape on SPI2: CS 33, RST 34, DC 35, SCLK 36, MOSI 37,
++//! backlight 38. Two active-low buttons: KEY1 47 (right), KEY3 48 (left).
++use esp_soc::board::BoardModel;
++use esp_soc::devices::DcsPanel;
++
++pub const PIN_LCD_CS: u8 = 33;
++pub const PIN_LCD_RST: u8 = 34;
++pub const PIN_LCD_DC: u8 = 35;
++pub const PIN_LCD_BL: u8 = 38;
++pub const PIN_KEY_RIGHT: u8 = 47;
++pub const PIN_KEY_LEFT: u8 = 48;
++
++/// The firmware sets MADCTL MV|MX and a 40/53 pixel gap. Its logical (x,y)
++/// therefore lands at GRAM column 186-y, row 40+x. INVON compensates this IPS
++/// module's polarity, so it is not an RGB inversion for the visible image.
++pub fn lcd_visible(p: &DcsPanel) -> Vec<u16> {
++    let mut out = Vec::with_capacity(240 * 135);
++    for y in 0..135 {
++        for x in 0..240 {
++            let col = 186 - y;
++            let row = 40 + x;
++            let mut px = p.gram[row * p.cols + col];
++            if !p.on || p.sleeping { px = 0; }
++            out.push(px);
++        }
++    }
++    out
++}
++
++pub struct InkTrail {
++    pub panel: DcsPanel,
++    pub backlight: bool,
++    pub gpio_events: u64,
++}
++impl Default for InkTrail { fn default() -> Self { Self::new() } }
++impl InkTrail {
++    pub fn new() -> Self { InkTrail { panel: DcsPanel::st7789(), backlight: false, gpio_events: 0 } }
++}
++impl BoardModel for InkTrail {
++    fn name(&self) -> &'static str { "ink-trail" }
++    fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
++        for &(pin, level) in changes {
++            self.gpio_events += 1;
++            match pin {
++                PIN_LCD_DC => self.panel.dc = level,
++                PIN_LCD_RST => if !level { self.panel.reset(); },
++                PIN_LCD_BL => self.backlight = level,
++                _ => {}
++            }
++        }
++    }
++    fn spi_tx(&mut self, host: u8, data: &[u8]) { if host == 2 { for &b in data { self.panel.byte(b); } } }
++    fn gpio_events(&self) -> u64 { self.gpio_events }
++    fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> { Some((240, 135, lcd_visible(&self.panel), self.panel.pixels_written)) }
++    fn display_version(&self) -> u64 { self.panel.pixels_written }
++    fn display_quiet_push(&self) -> bool { true }
++    fn display_frames(&self) -> u64 { self.panel.frames }
++    fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { Some((self.panel.gram.clone(), self.panel.cols, self.panel.rows)) }
++    fn named_pin(&self, name: &str) -> Option<u8> { match name { "left" | "btn2" => Some(PIN_KEY_LEFT), "right" | "btn1" => Some(PIN_KEY_RIGHT), _ => None } }
++    fn report(&self) -> String {
++        let p = &self.panel;
++        format!("[emu] ink-trail: {} RAMWR, {} pixels, madctl={:#x} colmod={:#x} inverted={} on={} backlight={} bbox={:?}; gpio events {}",
++                p.frames, p.pixels_written, p.madctl, p.colmod, p.inverted, p.on, self.backlight, p.bbox(), self.gpio_events)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    fn cmd(p: &mut DcsPanel, c: u8, params: &[u8]) { p.dc = false; p.byte(c); p.dc = true; for &b in params { p.byte(b); } }
++
++    #[test]
++    fn landscape_window_matches_the_firmware_gap_and_madctl() {
++        let mut p = DcsPanel::st7789();
++        cmd(&mut p, 0x11, &[]); cmd(&mut p, 0x29, &[]); cmd(&mut p, 0x36, &[0x60]);
++        cmd(&mut p, 0x2a, &[0, 40, 0, 40]); cmd(&mut p, 0x2b, &[0, 53, 0, 53]);
++        cmd(&mut p, 0x2c, &[0x12, 0x34]);
++        assert_eq!(p.gram[40 * 240 + 186], 0x1234);
++        assert_eq!(lcd_visible(&p)[0], 0x1234);
++        assert_eq!(lcd_visible(&p).len(), 240 * 135);
++    }
++
++    #[test]
++    fn buttons_match_the_board_not_the_game_actions() {
++        let board = InkTrail::new();
++        assert_eq!(board.named_pin("left"), Some(48));
++        assert_eq!(board.named_pin("right"), Some(47));
++    }
++}
+diff --git a/esp32s3/src/board/mod.rs b/esp32s3/src/board/mod.rs
+index d845b2e..7486452 100644
+--- a/esp32s3/src/board/mod.rs
++++ b/esp32s3/src/board/mod.rs
+@@ -13,6 +13,7 @@
+ pub use esp_soc::board::{Board, BoardEdge, BoardModel, NoBoard, VirtualCycle};
+ 
+ pub mod atech14;
++pub mod ink_trail;
+ pub mod stopwatch;
+ pub mod waveshare_amoled175;
+ pub mod waveshare_amoled18;
+@@ -20,6 +21,7 @@ pub mod waveshare_cam;
+ pub mod waveshare_lcd4b;
+ 
+ pub use atech14::*;
++pub use ink_trail::*;
+ pub use stopwatch::*;
+ pub use waveshare_amoled175::*;
+ pub use waveshare_amoled18::*;
+@@ -30,6 +32,7 @@ pub use waveshare_lcd4b::*;
+ pub fn make_board(name: &str) -> Option<Board> {
+     match name {
+         "atech14" | "atech" => Some(Box::new(Atech14::new())),
++        "ink-trail" => Some(Box::new(InkTrail::new())),
+         "none" | "bare" => Some(Box::new(NoBoard)),
+         "stopwatch" | "m5stack-stopwatch" => Some(Box::new(StopWatch::new())),
+         "waveshare-cam" | "waveshare" => Some(Box::new(WaveshareCam::new())),

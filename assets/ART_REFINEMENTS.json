@@ -1,0 +1,21 @@
+{
+  "generator": "built-in image_gen",
+  "refinements": [
+    {
+      "key": "hero_hop_clean",
+      "output": "source/hero-hop-atlas.png",
+      "prompt": "Use case: background-extraction. Remove ALL gradient backgrounds, brown/gray glows, darkmatte and castshadow from this sprite sheet. Keep ONLY the six character silhouettes: hat,hair,scarf,coat,arms,sword,legs,boots. Everypixeloutsideactualcharacterincludinggapsbetweenlimbs andbetween6cells mustbe fullytransparent alpha0, withnormalcleanedgealphaonlyatboundaries. Preserve all6poses, EXACT3column×2rowlayout, exactscale, bodyproportions, colors, design, rootpositions andallclothing. Do notredraw/rearrange/resize anything. This is a functionalgameatlas, not presentationillustration. Absolutely no atmosphericblur, glow, backdrop ornewshadow. Genuine transparentPNG."
+    },
+    {
+      "key": "plum_sway_clean",
+      "output": "source/plum-sway-atlas.png",
+      "prompt": "Use case: background-extraction. Remove ALL gray-whitepaper, vignette, inkclouds, haze,glow andbackground from this8spriteatlas. Keep ONLY dark plumtrunks, finebranches andthepink/redblossoms. Everyotherpixelmustbetrulyfullytransparentalpha0. Preserve exact4columns×2rows layout, eachtree'sshape, coordinates, scale, barkandflowercolors; doNOTredraw, move, scaleoraddflowers. Trunkfeetandbranchsilhouettesremainpreciselywhere theyare. Thisisafunctionaltransparentgameanimationatlas, NOT apaperpainting. Noshadow,nohaze,nobackgroundtexture,noframe,no labels. TransparentPNG withcleansilhouettealpha."
+    }
+  ],
+  "selected": {
+    "flora": "exec-f3c9e65e-80a6-4361-9b06-3e651422d161.png",
+    "obstacles": "exec-a6a317a7-317c-4787-b525-792895fd1bf2.png",
+    "plum_sway": "exec-c68cd8fa-4f33-4e58-a655-02b561e42aba.png",
+    "hero_hop": "exec-6bacd9c3-70d6-40f8-9692-e449d5b9d0e7.png"
+  }
+}

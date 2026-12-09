@@ -1,0 +1,22 @@
+set(shared "ink_game.c" "ink_render.c" "ink_assets.c")
+if(INK_TRAIL_QEMU)
+    idf_component_register(SRCS "qemu_main.c" ${shared} PRIV_REQUIRES heap)
+else()
+    set(video "")
+    if(INK_TRAIL_UVC)
+        set(video ink_video)
+    endif()
+    idf_component_register(
+        SRCS "board_main.c" ${shared}
+        PRIV_REQUIRES esp_driver_gpio esp_driver_spi esp_lcd esp_mm esp_timer esp_psram ${video}
+    )
+    if(INK_TRAIL_UVC)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE INK_TRAIL_UVC)
+    endif()
+    if(INK_TRAIL_CALIBRATION)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE INK_TRAIL_CALIBRATION)
+    endif()
+    if(INK_TRAIL_SWAP_KEYS)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE INK_TRAIL_SWAP_KEYS)
+    endif()
+endif()
